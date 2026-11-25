@@ -50,9 +50,17 @@ case "$cmd" in
   psql)      psql_db "$@" ;;
   sql)       run_sql "${1:-}" ;;
   venv)
-    [ -d .venv ] || python3 -m venv .venv
-    .venv/bin/pip install -q --upgrade pip
-    .venv/bin/pip install -q -r requirements.txt
+    # python3.12-venv на хосте не установлен (ensurepip отсутствует), поэтому
+    # предпочитаем uv: он создаёт окружение без ensurepip и ставит быстрее.
+    UV_BIN="$(command -v uv || true)"; [ -x "$UV_BIN" ] || UV_BIN="$HOME/.local/bin/uv"
+    if [ -x "$UV_BIN" ]; then
+      [ -d .venv ] || "$UV_BIN" venv .venv --python 3.12
+      "$UV_BIN" pip install --python .venv/bin/python -r requirements.txt
+    else
+      python3 -m venv .venv
+      .venv/bin/pip install -q --upgrade pip
+      .venv/bin/pip install -q -r requirements.txt
+    fi
     echo "venv готов: $(.venv/bin/python -c 'import sys; print(sys.version.split()[0])')"
     ;;
   load)      run_py etl/load.py 1 "$@" ;;
