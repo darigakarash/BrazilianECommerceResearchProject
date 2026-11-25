@@ -64,11 +64,12 @@ case "$cmd" in
     echo "venv готов: $(.venv/bin/python -c 'import sys; print(sys.version.split()[0])')"
     ;;
   load)      run_py etl/load.py 1 "$@" ;;
-  build)     run_py etl/build_star.py 3 "$@" ;;
+  build)     py etl/build_star.py "$@" ;;
   dq)        run_py etl/dq.py 2 "$@" ;;
   check)     run_sql 9; run_py etl/check_data.py 2 "$@" ;;
   smoke)     run_py etl/smoke.py 3 "$@" ;;
   refresh)   run_py etl/refresh_marts.py 3 "$@" ;;
+  er)        py etl/er_diagram.py ;;
   seed)      need_stage seed 6 ;;
   reset)
     [ "${CONFIRM:-}" = "yes" ] || { echo "Стереть pgdata и поднять кластер заново? CONFIRM=yes ./run.sh reset"; exit 1; }
@@ -91,7 +92,7 @@ case "$cmd" in
   build   этап 3  staging -> core (звезда) -> mart
   check   этап 3+ аудит связей и сверка итогов
   smoke   этап 3  эталонные цифры для README
-  refresh этап 3  обновить материализованные вьюхи
+  er      этап 3  пересобрать docs/er_diagram.md из схемы
   seed    этап 6  pg_dump переносимого состояния
   reset          снести pgdata и поднять заново (CONFIRM=yes)
 HLP

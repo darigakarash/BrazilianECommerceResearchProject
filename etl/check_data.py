@@ -131,6 +131,20 @@ def main() -> int:
             if not ok:
                 problems.append(f"{table}: количество строк поехало между прогонами")
 
+        print("\n4) сверка собранной модели (dq.model_checks)")
+        try:
+            cur.execute("SELECT * FROM dq.model_checks()")
+            rows = cur.fetchall()
+        except psycopg.errors.UndefinedFunction:
+            conn.rollback()
+            rows = []
+            print("   функция ещё не создана — пропуск (./run.sh build)")
+        for cid, title, expected, actual, verdict in rows:
+            ok = verdict == "pass"
+            print(f"   {'✓' if ok else '✗'} {cid} {title:56s} ждём {expected:>12,} получили {actual if actual is not None else -1:>12,}")
+            if not ok:
+                problems.append(f"{cid}: {title}: ожидалось {expected}, получено {actual}")
+
     if problems:
         print(f"\nРасхождений: {len(problems)}")
         for p in problems:
