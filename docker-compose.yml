@@ -30,6 +30,11 @@ services:
       - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
       - ./sql:/sql:ro
       - ./db:/seed:ro
+      # Сырьё монтируется только на чтение: загрузка идёт серверным COPY
+      # (COPY ... FROM '/data/raw/...'), это на порядок быстрее потоковой передачи
+      # по клиентскому сокету и не искажает представление пустых полей.
+      # Роль bi_readonly сюда доступ не имеет и COPY ей не требуется.
+      - ./data/raw:/data/raw:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-olist}"]
       interval: 5s
