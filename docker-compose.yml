@@ -1,0 +1,59 @@
+# Подъём:  ./run.sh up        (только БД)
+#          ./run.sh up --bi   (БД + Metabase)
+#
+# Первый старт на пустом ./pgdata автоматически выполняет docker/postgres/initdb/:
+#   01_roles.sh   -> роль bi_readonly (только чтение витрин)
+#   10_schemas.sql-> схемы raw / staging / core / mart / dq
+# При существующем pgdata эти скрипты НЕ запускаются — для пересборки с нуля: ./run.sh reset
+#
+# Порты и каталоги берутся из .env (шаблон .env.example). 5432 и 3000 на этой машине
+# уже заняты другими проектами, поэтому дефолты смещены на 5433 / 3001.
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: olist-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-olist}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      # UTC: все расчёты SLA и когорт идут по датам заказа, таймзоны в данных бразильские,
+      # и перевод их в локальный часовой пояс только исказил бы распределение по дням.
+      TZ: UTC
+      PGTZ: UTC
+      BI_USER: ${BI_USER:-bi_readonly}
+      BI_PASSWORD: ${BI_PASSWORD:-bi_readonly}
+    ports:
+      - "${PG_PORT:-5433}:5432"
+    volumes:
+      - ${PGDATA_HOST_DIR:-./pgdata}:/var/lib/postgresql/data
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
+      - ./sql:/sql:ro
+      - ./db:/seed:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-olist}"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    restart: unless-stopped
+
+  bi:
+    image: metabase/metabase:latest
+    container_name: olist-bi
+    profiles: ["bi"]
+    hostname: metabase
+    environment:
+      # Без MB_DB_FILE Metabase пишет h2 внутрь контейнера, и дашборды умирают
+      # при пересоздании контейнера. Путь плоский: h2 не создаёт вложенные каталоги.
+      MB_DB_FILE: /metabase-data/metabase.db
+      JAVA_TIMEZONE: UTC
+    ports:
+      - "${METABASE_PORT:-3001}:3000"
+    volumes:
+      - ${METABASE_HOST_DIR:-./metabase}:/metabase-data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
