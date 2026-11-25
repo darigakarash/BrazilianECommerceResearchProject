@@ -1,0 +1,33 @@
+# --- Локальные рабочие документы: план, черновики, заметки к интервью.
+# В публичный репозиторий не попадают намеренно (директория plan/).
+plan/
+
+# --- Секреты и локальная конфигурация ---
+.env
+*.env.local
+
+# --- Данные: сырьё Kaggle не коммитим (лиценза + размер),
+#     воспроизводится через etl/load.py + data/MANIFEST.sha256 ---
+data/raw/*
+!data/raw/README.md
+!data/MANIFEST.sha256
+
+# --- Состояние контейнеров и локальные БД ---
+pgdata/
+metabase/
+*.pid
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+
+# --- Служебное ---
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
