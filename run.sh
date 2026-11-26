@@ -58,9 +58,18 @@ doctor() {
   if docker compose version >/dev/null 2>&1 || command -v docker-compose >/dev/null 2>&1; then say OK "compose доступен"
   else say ПЛОХО "нет docker compose"; bad=$((bad+1)); fi
 
+  # Проверяем не только наличие python3: на macOS системный интерпретатор бывает 3.9,
+  # проверка «команда есть» прошла бы, а установка библиотек упала бы позже - уже
+  # непонятной ошибкой. Версию сравниваем числом 100*мажор+минор.
   if command -v python3 >/dev/null 2>&1; then
-    say OK "python3 $(python3 -c 'import sys;print("%d.%d" % sys.version_info[:2])')"
-  else say ПЛОХО "python3 не найден (нужен 3.10+)"; bad=$((bad+1)); fi
+    pyv=$(python3 -c 'import sys; print(sys.version_info[0]*100 + sys.version_info[1])')
+    pyshow=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+    if [ "$pyv" -ge 309 ]; then
+      say OK "python3 $pyshow"
+    else
+      say ПЛОХО "python3 $pyshow староват, нужен 3.9 и новее; на mac: brew install python@3.12"; bad=$((bad+1))
+    fi
+  else say ПЛОХО "python3 не найден (нужен 3.9 и новее)"; bad=$((bad+1)); fi
 
   if [ -f .env ]; then say OK ".env есть"
   else say ВНИМ "нет .env — выполни: cp .env.example .env"; warn=$((warn+1)); fi
