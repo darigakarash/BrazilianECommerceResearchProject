@@ -46,7 +46,7 @@ run_sql() {
 port_free() { ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 doctor() {
   local bad=0 warn=0
-  say() { printf '  %-6s %s\n' "$1" "$2"; }
+  say() { printf '  %-9s %s\n' "$1" "$2"; }
   echo "проверка окружения:"
 
   if command -v docker >/dev/null 2>&1; then say OK "docker $(docker --version 2>/dev/null | awk '{print $3}' | tr -d ',')"
@@ -70,7 +70,7 @@ doctor() {
 
   local need have
   need=$(grep -c 'csv$' data/MANIFEST.sha256 2>/dev/null || echo 0)
-  have=$(ls data/raw/*.csv 2>/dev/null | wc -l | tr -d ' ')
+  have=$(find data/raw -maxdepth 1 -name '*.csv' 2>/dev/null | wc -l | tr -d ' ')
   if [ "$have" = "$need" ] && [ "$need" != "0" ]; then say OK "сырых CSV: $have из $need"
   else say ВНИМ "сырых CSV: $have из $need — выполни ./run.sh fetch (или скопируй data/raw с другой машины)"; warn=$((warn+1)); fi
 
