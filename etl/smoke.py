@@ -38,6 +38,10 @@ CHECKS = [
     ("покупателей с повтором",      "SELECT count(*) FROM (SELECT customer_unique_id FROM staging.customer GROUP BY 1 HAVING count(*)>1) t"),
     ("доля повторов",               "SELECT round(count(*) FILTER (WHERE c>1)::numeric/count(*),4) FROM (SELECT count(*) c FROM staging.customer GROUP BY customer_unique_id) t"),
     ("средняя оценка",              "SELECT round(avg(review_score)::numeric,3) FROM core.fact_review WHERE is_last_for_order"),
+    # цифры из М4.1 — их цитирует README, поэтому они в эталоне, а не только в тексте
+    ("оценка: привезли в срок",     "SELECT round(avg(r.review_score)::numeric,2) FROM core.fact_review r JOIN core.fact_order o ON o.order_id=r.order_id WHERE r.is_last_for_order AND o.delivered_ts IS NOT NULL AND NOT o.is_late"),
+    ("оценка: просрочка",           "SELECT round(avg(r.review_score)::numeric,2) FROM core.fact_review r JOIN core.fact_order o ON o.order_id=r.order_id WHERE r.is_last_for_order AND o.delivered_ts IS NOT NULL AND o.is_late"),
+    ("рост выручки, сопоставимое окно %", "SELECT round(100.0*(sum(revenue) FILTER (WHERE purchase_ts >= '2018-01-01' AND purchase_ts < '2018-10-18')/NULLIF(sum(revenue) FILTER (WHERE purchase_ts >= '2017-01-01' AND purchase_ts < '2017-10-18'),0)-1),1) FROM core.fact_order"),
     ("категорий в справочнике",     "SELECT count(*) FROM core.dim_category"),
     ("дней в календаре",            "SELECT count(*) FROM core.dim_date"),
     ("частичных годов",             "SELECT count(DISTINCT year) FROM core.dim_date WHERE is_partial_year"),
