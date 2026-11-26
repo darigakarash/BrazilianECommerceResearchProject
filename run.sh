@@ -145,7 +145,21 @@ case "$cmd" in
     echo
     echo "готово: ./run.sh psql  ->  select count(*) from core.fact_order;   (ожидаем 99441)"
     ;;
-  seed)      need_stage seed 6 ;;
+  seed)
+    # Переносимый слепок всей базы. Дампим именно всё, включая raw: тогда на другой
+    # машине восстанавливается и слой, с которым сверяются файлы, то есть ./run.sh check
+    # остаётся содержательным. В git дамп не попадает (см. .gitignore).
+    mkdir -p db
+    compose exec -T db pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --compress=6 -f /seed/olist.dump
+    compose exec -T db ls -lh /seed/olist.dump | awk "{print \"дамп: db/olist.dump  \" \$5}"
+    ;;
+  restore)
+    # Обратная сторона: поднять проект на машине без Kaggle и без 121 МБ сырых CSV.
+    [ -f db/olist.dump ] || { echo "нет db/olist.dump - сначала ./run.sh seed там, где проект уже собран"; exit 1; }
+    compose exec -T db pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --clean --if-exists /seed/olist.dump
+    ./run.sh dq
+    ./run.sh smoke
+    ;;
   reset)
     [ "${CONFIRM:-}" = "yes" ] || { echo "Стереть pgdata и поднять кластер заново? CONFIRM=yes ./run.sh reset"; exit 1; }
     compose --profile bi down -v; rm -rf pgdata metabase; ./run.sh up
@@ -171,7 +185,8 @@ case "$cmd" in
   fetch   этап 1  скачать датасет с Kaggle и сверить по sha256-манифесту
   doctor         проверить окружение перед первым запуском на новой машине
   bootstrap      всё с нуля одной командой: doctor venv up fetch load build dq smoke
-  seed    этап 6  pg_dump переносимого состояния
+  seed           собрать переносимый дамп базы в db/olist.dump
+  restore        восстановить базу из db/olist.dump (путь без Kaggle и без сырых CSV)
   reset          снести pgdata и поднять заново (CONFIRM=yes)
 HLP
     ;;

@@ -30,7 +30,8 @@ services:
       - ${PGDATA_HOST_DIR:-./pgdata}:/var/lib/postgresql/data
       - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
       - ./sql:/sql:ro
-      - ./db:/seed:ro
+      # /seed не только на чтение: сюда pg_dump пишет переносимый дамп (run.sh seed)
+      - ./db:/seed
       # Сырьё монтируется только на чтение: загрузка идёт серверным COPY
       # (COPY ... FROM '/data/raw/...'), это на порядок быстрее потоковой передачи
       # по клиентскому сокету и не искажает представление пустых полей.
