@@ -6,13 +6,14 @@
 #   10_schemas.sql-> схемы raw / staging / core / mart / dq
 # При существующем pgdata эти скрипты НЕ запускаются — для пересборки с нуля: ./run.sh reset
 #
-# Порты и каталоги берутся из .env (шаблон .env.example). 5432 и 3000 на этой машине
-# уже заняты другими проектами, поэтому дефолты смещены на 5433 / 3001.
+# Имена контейнеров compose берёт из каталога проекта: два разных checkout
+# поднимаются независимо и не воюют за одно имя.
+# Порты и каталоги берутся из .env (шаблон .env.example). Дефолты смещены с
+# 5432/3000 на 5433/3001, потому что стандартные порты часто заняты.
 
 services:
   db:
     image: postgres:16-alpine
-    container_name: olist-db
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-olist}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
@@ -44,7 +45,6 @@ services:
 
   bi:
     image: metabase/metabase:latest
-    container_name: olist-bi
     profiles: ["bi"]
     hostname: metabase
     environment:
